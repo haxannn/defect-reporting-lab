@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defect Lab Test App</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; color: #222; }
+  h1 { font-size: 22px; } h2 { font-size: 18px; margin-top: 0; }
+  .card { border: 1px solid #ccc; border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+  button { padding: 8px 14px; cursor: pointer; }
+  input[type=text] { padding: 8px; }
+  .msg { margin-top: 10px; font-weight: bold; }
+  .ok { color: #1a7f37; } .err { color: #c62828; }
+  .row { display: flex; justify-content: space-between; padding: 4px 0; }
+  .build { color: #666; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Defect Lab Test App</h1>
+<p class="build" id="build"></p>
+
+<div class="card">
+  <h2>Checkout</h2>
+  <div class="row"><span>Wireless Mouse</span><span id="price">$50.00</span></div>
+  <div class="row"><strong>Order total</strong><strong id="total">$50.00</strong></div>
+  <p>Promo code (seasonal code: SAVE20 gives 20% off)</p>
+  <input type="text" id="promo" placeholder="Enter promo code">
+  <button onclick="applyPromo()">Apply</button>
+  <div class="msg" id="promoMsg"></div>
+</div>
+
+<div class="card">
+  <h2>Upload Resume</h2>
+  <p>Accepted formats: PDF, DOCX (Max size: 5MB)</p>
+  <input type="file" id="resume">
+  <button onclick="uploadResume()">Upload</button>
+  <div class="msg" id="uploadMsg"></div>
+</div>
+
+<script>
+  // Set to true to simulate the fixed build (used for the retest step).
+  const FIXED = false;
+  const BUILD = FIXED ? "v1.0.1 (fix)" : "v1.0.0";
+  document.getElementById("build").textContent = "Build " + BUILD;
+
+  const BASE = 50;
+
+  function applyPromo() {
+    const code = document.getElementById("promo").value.trim().toUpperCase();
+    const msg = document.getElementById("promoMsg");
+    if (code === "SAVE20") {
+      msg.className = "msg ok";
+      msg.textContent = "Promo code SAVE20 applied!";
+      if (FIXED) {
+        const discounted = (BASE * 0.8).toFixed(2);
+        document.getElementById("price").textContent = "$" + discounted;
+        document.getElementById("total").textContent = "$" + discounted;
+      }
+      // Seeded defect: in the original build the price and total are never updated.
+    } else {
+      msg.className = "msg err";
+      msg.textContent = "Invalid promo code.";
+    }
+  }
+
+  function uploadResume() {
+    const f = document.getElementById("resume").files[0];
+    const msg = document.getElementById("uploadMsg");
+    if (!f) { msg.className = "msg err"; msg.textContent = "Please choose a file."; return; }
+    const sizeOk = f.size <= 5 * 1024 * 1024;
+    let ext, valid;
+    if (FIXED) {
+      ext = f.name.split(".").pop().toLowerCase();
+    } else {
+      // Seeded defect: any filename with more than one period is treated as an invalid format.
+      const parts = f.name.split(".");
+      ext = parts.length === 2 ? parts[1].toLowerCase() : "";
+    }
+    valid = ext === "pdf" || ext === "docx";
+    if (!valid) { msg.className = "msg err"; msg.textContent = "Error: Invalid file format."; return; }
+    if (!sizeOk) { msg.className = "msg err"; msg.textContent = "Error: File exceeds 5MB."; return; }
+    msg.className = "msg ok";
+    msg.textContent = "Upload successful: " + f.name;
+  }
+</script>
+</body>
+</html>
